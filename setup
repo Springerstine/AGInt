@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# ./setup — probe this PC, install host tools + decision kernel (System 1) + Bonsai runtime,
+# write .env, then ./deploy is enough.
+# hosted classifier is not installed. Classifier: convaiinnovations/laya on CPU.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+need() {
+  command -v "$1" >/dev/null 2>&1
+}
+
+install_apt() {
+  local pkgs=("$@")
+  if need sudo && sudo -n true 2>/dev/null; then
+    sudo -n apt-get update -y
+    sudo -n apt-get install -y "${pkgs[@]}"
+    return 0
+  fi
+  if [[ "$(id -u)" -eq 0 ]]; then
+    apt-get update -y
+    apt-get install -y "${pkgs[@]}"
+    return 0
+  fi
+  echo "Missing packages: ${pkgs[*]}"
+  echo "Install them, then rerun ./setup:"
+  echo "  sudo apt-get install -y ${pkgs[*]}"
+  return 1
+}
+
+python_mm() {
+  local cmd="$1"
+  "$cmd" -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true
+}
+
+echo "Checking host tools (install only if missing)…"
+MISSING=()
+if need git; then
+  echo "  git:     $(git --version | head -n1)"
+else
+  MISSING+=(git)
+fi
+
+# decision kernel (pip package + ModernBERT) needs Python 3.10–3.12 and venv.
+if need python3.12; then
+  echo "  python:  $(python3.12 --version 2>&1) (decision kernel)"
+elif need python3; then
+  echo "  python:  $(python3 --version 2>&1)"
+  PYVER="$(python_mm python3)"
+  case "$PYVER" in
+    3.10|3.11|3.12) ;;
+    *)
+      echo "  decision kernel wants Python 3.10–3.12 (found ${PYVER:-unknown}). Will try python3.12 via apt."
+      MISSING+=(python3.12 python3.12-venv)
+      ;;
+  esac
+else
+  MISSING+=(python3.12 python3.12-venv python3-pip)
+fi
+if need python3 || need python3.12; then
+  PY="${ROOT}/.venv-kernel/bin/python"
+  if [[ ! -x "$PY" ]]; then
+    CHECKER="$(need python3.12 && echo python3.12 || echo python3)"
+    if ! "$CHECKER" -m venv -h >/dev/null 2>&1; then
+      if [[ "$CHECKER" == "python3.12" ]]; then
+        MISSING+=(python3.12-venv)
+      else
+        MISSING+=(python3-venv)
+      fi
+    fi
+  fi
+fi
+
+if need node || need nodejs; then
+  echo "  node:    $(node --version 2>/dev/null || nodejs --version)"
+else
+  MISSING+=(nodejs npm)
+fi
+if ((${#MISSING[@]})); then
+  echo "Installing missing tools: ${MISSING[*]}"
+  install_apt "${MISSING[@]}"
+else
+  echo "  All host tools already installed — skipping apt."
+fi
+
+if ! need node && ! need nodejs; then
+  echo "Node.js 20+ is required. Install it, then rerun ./setup."
+  exit 1
+fi
+if ! need git; then
+  echo "Git is required. Install it, then rerun ./setup."
+  exit 1
+fi
+if ! need python3 && ! need python3.12 && ! need python; then
+  echo "Python 3.10–3.12 is required for decision kernel. Install python3.12, then rerun ./setup."
+  exit 1
+fi
+
+if [[ ! -d node_modules ]]; then
+  echo "Installing AGInt npm packages…"
+  npm install
+else
+  echo "  npm packages: node_modules present — skipping npm install"
+fi
+
+chmod +x deploy scripts/*.sh scripts/kernel-server.py scripts/kernel-warmup.py 2>/dev/null || true
+exec node --experimental-strip-types --disable-warning=ExperimentalWarning src/setup.ts "$@"

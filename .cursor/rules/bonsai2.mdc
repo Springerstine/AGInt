@@ -1,0 +1,14 @@
+---
+description: Route Bonsai 2 / local large local model work through the project skill.
+alwaysApply: true
+---
+
+AGInt is the local AI orchestration program on this machine (not a tutorial). When the user is installing, serving, debugging, or integrating PrismML Bonsai 2 (or Ternary-Bonsai-2 GGUF on NVIDIA):
+
+1. Read `.cursor/skills/run-bonsai2/SKILL.md` before proposing Ollama, vLLM, or stock llama.cpp.
+2. Open `references/4080-super.md` in that skill for RTX 4080 Super (16 GB) defaults.
+3. Prefer PrismML-Eng/Bonsai-demo + PTQ1_0. Do not invent Q4_K_M filenames.
+4. If the job is classification, routing, scoring, mixed classify-then-write, or a tool-call guardrail, read `.cursor/skills/kernel-bonsai-handoff/SKILL.md`. classifier is not a GGUF and must not be loaded onto the 16 GB card. AGInt compiles the reply.
+5. If the job is AGInt hub web UI/UX (Chat, Home, Orchestrator, Settings, HUD chrome, tokens), read `.cursor/skills/agint-hub-ui/SKILL.md` before inventing patterns.
+6. If the job is Expo / React Native / iOS / SwiftUI screens, motion, or mobile performance, read `.cursor/skills/mobile-ui-agent/SKILL.md` before inventing UI patterns.
+7. If the job is overnight/scheduled triage, leftovers in STATE.md, or loop gates, read `.cursor/skills/agint-loop-discover/SKILL.md`. Do not let the writer grade itself — use exit-code gates + fresh verifier.

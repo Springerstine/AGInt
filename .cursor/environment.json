@@ -1,0 +1,17 @@
+{
+  "name": "AGInt console",
+  "install": "npm ci",
+  "terminals": [
+    {
+      "name": "console",
+      "command": "npm run dev",
+      "description": "AGInt web console (Vite dev server) on http://127.0.0.1:43173. Serves the hub UI plus /health and /handoff endpoints. The GPU-backed Bonsai model and CPU decision kernel classifier are not started here (no NVIDIA GPU in the cloud VM), so /health reports them unreachable and classifier runs in mock mode."
+    }
+  ],
+  "ports": [
+    {
+      "name": "AGInt console",
+      "port": 43173
+    }
+  ]
+}

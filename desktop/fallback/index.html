@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AGInt shell</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #020810;
+        --cyan: #00d4ff;
+        --paper: #e0f4ff;
+        --muted: #6b8a9e;
+        --line: #1a3a52;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: var(--ink);
+        color: var(--paper);
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      main {
+        min-height: 100%;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        text-align: center;
+        background:
+          radial-gradient(600px 320px at 20% 0%, rgba(0, 212, 255, 0.12), transparent 55%),
+          var(--ink);
+      }
+      h1 {
+        font-size: 1.25rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 0 0 0.75rem;
+      }
+      p {
+        margin: 0.4rem 0;
+        color: var(--muted);
+        max-width: 28rem;
+        line-height: 1.5;
+      }
+      code {
+        color: var(--cyan);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.9em;
+      }
+      a { color: var(--cyan); }
+      .box {
+        border: 1px solid var(--line);
+        padding: 1.5rem 1.75rem;
+        border-radius: 0.375rem;
+        box-shadow: inset 0 0 24px rgba(0, 212, 255, 0.04);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="box">
+        <h1>AGInt</h1>
+        <p>Hub not reachable at <code id="url">http://127.0.0.1:8080/#chat</code>.</p>
+        <p>From <code>Developer\AGInt</code> run <code>./deploy</code>, then reopen this shell.</p>
+        <p><a id="retry" href="http://127.0.0.1:8080/#chat?chrome=widget">Retry</a></p>
+      </div>
+    </main>
+    <script>
+      const hub = "http://127.0.0.1:8080/#chat?chrome=widget"
+      document.getElementById("url").textContent = hub
+      document.getElementById("retry").href = hub
+      fetch("http://127.0.0.1:8080/handoff/status", { mode: "cors" })
+        .then((r) => { if (r.ok) location.replace(hub) })
+        .catch(() => {})
+    </script>
+  </body>
+</html>

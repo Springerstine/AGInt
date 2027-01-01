@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# ./deploy — classifier in front of Bonsai on :8080.
+# Run from AGInt. A leftover copy inside bonsai-2 still works.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+copy_into_demo() {
+  local demo="$1"
+  mkdir -p "$demo/scripts"
+  cp -f "$ROOT/deploy" "$demo/deploy"
+  chmod +x "$demo/deploy"
+  cp -f "$ROOT/deploy.ps1" "$demo/deploy.ps1"
+  cp -f "$ROOT/scripts/classifier-front.py" "$demo/scripts/classifier-front.py"
+  if [[ -f "$ROOT/scripts/webui-local.json" ]]; then
+    cp -f "$ROOT/scripts/webui-local.json" "$demo/scripts/webui-local.json"
+    cp -f "$ROOT/scripts/webui-local.json" "$demo/scripts/webui-config.json"
+  fi
+}
+
+if [[ -f "$ROOT/src/deploy.ts" ]]; then
+  # shellcheck source=scripts/agint-home.sh
+  source "$ROOT/scripts/agint-home.sh"
+  if [[ ! -d node_modules || ! -d node_modules/selfsigned || ! -d node_modules/qrcode ]]; then
+    echo "Installing AGInt dependencies…"
+    npm install
+  fi
+  migrate_legacy_bonsai2_into_agint "$ROOT" >/dev/null
+  DEMO="$(agint_bonsai2_dir "$ROOT")"
+  export BONSAI_DEMO_DIR="$DEMO"
+  echo "AGInt is the source of truth. Run ./deploy from $(agint_home), not from bonsai-2."
+  echo "bonsai-2: $DEMO"
+  exec npm run deploy -- "$@"
+fi
+
+if [[ -x "$ROOT/scripts/start_llama_server.sh" || -f "$ROOT/scripts/start_llama_server.ps1" ]]; then
+  FRONT="$ROOT/scripts/classifier-front.py"
+  if [[ ! -f "$FRONT" ]]; then
+    echo "Missing scripts/classifier-front.py. Copy it from AGInt into this bonsai-2 folder, then rerun ./deploy." >&2
+    exit 1
+  fi
+  INTERNAL="${BONSAI_INTERNAL_PORT:-18080}"
+  PUBLIC="${HANDOFF_PORT:-8080}"
+  export BONSAI_CTX="${BONSAI_CTX:-32768}"
+  export BONSAI_NGL="${BONSAI_NGL:-99}"
+  export BONSAI_HOST="${BONSAI_HOST:-127.0.0.1}"
+  if [[ -f "$ROOT/scripts/webui-local.json" ]]; then
+    cp -f "$ROOT/scripts/webui-local.json" "$ROOT/scripts/webui-config.json"
+  fi
+  echo "bonsai-2 ./deploy: classifier on :$PUBLIC, llama-server on :$INTERNAL"
+  PYTHON="$ROOT/.venv/bin/python"
+  if [[ ! -x "$PYTHON" ]]; then PYTHON="python3"; fi
+  ./scripts/start_llama_server.sh --reasoning-budget "${BONSAI_REASONING_BUDGET:-2048}" -np 1 --agent --webui-config-file scripts/webui-local.json --port "$INTERNAL" &
+  LLAMA_PID=$!
+  trap 'kill "$LLAMA_PID" 2>/dev/null || true' EXIT INT TERM
+  ok=0
+  for _ in $(seq 1 180); do
+    if curl -sf "http://127.0.0.1:${INTERNAL}/health" >/dev/null; then ok=1; break; fi
+    sleep 1
+  done
+  if [[ "$ok" != 1 ]]; then
+    echo "Bonsai did not become healthy on :$INTERNAL" >&2
+    exit 1
+  fi
+  export BONSAI_URL="http://127.0.0.1:${INTERNAL}"
+  export HANDOFF_PORT="$PUBLIC"
+  export HANDOFF_HOST="127.0.0.1"
+  exec "$PYTHON" "$FRONT"
+fi
+
+cat >&2 <<EOF
+./deploy lives in ~/Developer/AGInt, not in this folder.
+
+  cd ~/Developer/AGInt
+  ./deploy
+
+Install or migrate with ./scripts/install-agint.sh if that folder is empty.
+EOF
+exit 1
