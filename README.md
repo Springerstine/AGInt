@@ -125,6 +125,10 @@ skills/agint-ui-ux/SKILL.md
 
 Operator notes: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md). Source list: [docs/SOURCES.md](docs/SOURCES.md). Third-party attribution: [NOTICE](NOTICE).
 
+## Roadmap
+
+Future Meldilorn backend plan: [docs/integration/README.md](docs/integration/README.md).
+
 ## What this repository does not include
 
 This repository does not vendor model weights or the llama.cpp fork. `install-4080-super.sh` clones [PrismML-Eng/Bonsai-demo](https://github.com/PrismML-Eng/Bonsai-demo) into `AGInt/bonsai-2` and downloads public Hugging Face files.

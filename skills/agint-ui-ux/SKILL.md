@@ -145,3 +145,54 @@ Read from this repository:
   `src/deploy.ts`, `src/handoff-server.ts`
 - `skills/agint-hub-ui/SKILL.md`, `skills/mobile-ui-agent/SKILL.md`
 - `docs/QUESTIONS.md`, `docs/HOME.md`, `docs/MCP.md`
+
+# Additions to skills/agint-ui-ux/SKILL.md
+
+Status: proposed text for future work. Append the section below to the end of `skills/agint-ui-ux/SKILL.md`. Do not create a new skill. Do not change the existing sections, except to add the combined app as a surface if a later review asks for it.
+
+The owner decided on 2027-01-01 at 11:02 AM ET to extend the existing file.
+
+---
+
+## Combined app: AGInt with Meldilorn
+
+Use this section when you design, change or review the combined desktop app, where AGInt is the UI and Meldilorn is the local backend. Load `ux-laws`, `ui-deslop` and `unslop` first. This section adds project rules and never weakens them.
+
+Design details and mockups: `docs/integration/03-ui-ux.md`.
+
+### Layout
+
+- Use layout A: an icon rail (`rail`, 72 px) and a channel column (`channels`, 240 px) that can collapse.
+- The rail lists modules: General chat, Math research, Eldila storage, Simulations and Projects.
+- The channel column shows the channels of the selected module.
+- A simulation opens as a tab or split pane (`sim-pane`) in the same workspace. It can split, maximize and close. Never open it in a separate OS window.
+
+### Panel ids
+
+- Use `rail`, `channels`, `chat`, `composer`, `board`, `issue-panel`, `cmdk` and `sim-pane`.
+- Set `id` and `data-panel` to the same value on each panel.
+- A module manifest refers to panels by these ids. Do not rename an id without a manifest change.
+
+### Components
+
+- Rail: round module icons, a ring on the selected icon, an unread badge and a tooltip with the module name.
+- Channels: module title, find field, section headers and a cyan bar on the selected channel.
+- Chat: user messages on the right, agent messages on the left, a streaming cursor, **Stop**, and code blocks with a language label and **Copy**.
+- Action row: **Edit**, **Branch** with a switcher, **Regenerate** and **Copy**. A simulation card opens the simulation pane.
+- Composer: attach, agent selector and send. Enter sends. Shift Enter adds a new line.
+- Projects: cycle header with progress, List and Board toggle, columns, issue cards, issue detail side panel and command palette.
+- Simulation pane: tab strip, draggable divider, maximize, close, **Play**, **Pause**, **Step**, **Reset**, timeline scrubber and parameters.
+
+### Rules
+
+- Use the tokens in `src/index.css` only.
+- Keep the HUD look: dark navy, cyan accent, monospace labels and corner brackets on key panels.
+- Keep one primary action in solid cyan in each area.
+- Keep every part in house and local. Show no sync badges, integrations or external services.
+- Use plain words. Show status as text, for example "paused" or "LOCAL".
+- Mark demo numbers as example data.
+- Keep body text contrast at least 4.5:1. Do not use muted text on the selected fill. Do not use cyan dim for text.
+- Show a 2 px cyan focus ring on every focusable control.
+- Do not show state with color alone. Honor `prefers-reduced-motion`.
+- Do not use emojis as icons or pulsing status dots.
+- Do not invent telemetry or statistics.
